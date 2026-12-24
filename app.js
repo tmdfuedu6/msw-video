@@ -54,18 +54,35 @@
       return { href: `https://docs.google.com/${m[1]}/d/${m[2]}/export?format=${fmt}`, ext: fmt.toUpperCase(), direct: true };
     }
     if ((m = p.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:[^#]*&)?id=)([\w-]+)/))) {
-      const e = String(f.name || "").match(/\.([a-z0-9]{1,5})$/i);
-      return { href: `https://drive.google.com/uc?export=download&id=${m[1]}`, ext: e ? e[1].toUpperCase() : "FILE", direct: true };
+      return { href: `https://drive.google.com/uc?export=download&id=${m[1]}`, ext: nameExt(f) || "FILE", direct: true };
     }
     if (/^https?:\/\//i.test(p)) return { href: p, ext: "LINK", external: true };
     const e = p.match(/\.([a-z0-9]{1,5})$/i);
-    return { href: p, ext: e ? e[1].toUpperCase() : "FILE", local: true };
+    return { href: p, ext: e ? e[1].toUpperCase() : (nameExt(f) || "FILE"), local: true };
+  }
+  /* 자료 이름 끝의 확장자(.pdf 등)는 유형 표시에 쓰고, 화면의 이름에서는 뺌 */
+  const EXT_RE = /\.([a-z0-9]{2,5})$/i;
+  function nameExt(f) { const m = String(f.name || "").trim().match(EXT_RE); return m ? m[1].toUpperCase() : ""; }
+  const nameOf = f => String(f.name || "").trim().replace(EXT_RE, "") || "자료";
+  const TYPE_DESC = {
+    PDF: "PDF 문서", HWP: "한글 문서", HWPX: "한글 문서", DOC: "워드 문서", DOCX: "워드 문서",
+    XLS: "엑셀 파일", XLSX: "엑셀 파일", CSV: "엑셀 파일", PPT: "파워포인트", PPTX: "파워포인트",
+    ZIP: "압축 파일", "7Z": "압축 파일", RAR: "압축 파일",
+    PNG: "이미지", JPG: "이미지", JPEG: "이미지", GIF: "이미지", WEBP: "이미지", SVG: "이미지",
+    MP4: "동영상", MOV: "동영상", MP3: "오디오", WAV: "오디오", TXT: "텍스트 파일"
+  };
+  function badgeOf(f) { const e = extOf(f); return e === "FILE" ? "자료" : e; }
+  function descOf(f) {
+    const l = linkOf(f);
+    if (l.external) return "새 창에서 열림";
+    const d = TYPE_DESC[l.ext] || (l.ext === "FILE" ? "누르면 내려받기" : l.ext + " 파일");
+    return f.size ? d + " · " + f.size : d;
   }
   const isExternal = p => linkOf({ path: p }).external === true;
   const extOf = f => linkOf(f).ext;
   function dlName(f) {
     const m = String(f.path).match(/\.[a-z0-9]{1,5}$/i);
-    return f.name.replace(/[\\/:*?"<>|]/g, "") + (m ? m[0] : "");
+    return nameOf(f).replace(/[\\/:*?"<>|]/g, "") + (m ? m[0] : "");
   }
   const dlAttr = f => { const l = linkOf(f); return l.external ? 'target="_blank" rel="noopener"' : l.local ? `download="${esc(dlName(f))}"` : ""; };
   const hrefOf = f => esc(linkOf(f).href);
@@ -243,8 +260,8 @@
           </span>
         </a>
         <div class="vl-files">
-          ${files.length ? files.map(f => `<a class="fchip" href="${hrefOf(f)}" ${dlAttr(f)} title="${esc(f.name)}">
-              <span class="ext">${esc(extOf(f))}</span><span class="fn">${esc(f.name)}</span>${isExternal(f.path) ? EXT_ICON : DL_ICON}</a>`).join("")
+          ${files.length ? files.map(f => `<a class="fchip" href="${hrefOf(f)}" ${dlAttr(f)} title="${esc(nameOf(f))}">
+              <span class="ext">${esc(badgeOf(f))}</span><span class="fn">${esc(nameOf(f))}</span>${isExternal(f.path) ? EXT_ICON : DL_ICON}</a>`).join("")
             : '<span class="nofile">자료 없음</span>'}
         </div>
       </li>`;
@@ -255,9 +272,9 @@
   function fileRow(f) {
     const ext = isExternal(f.path);
     return `<li>
-      <span class="ext">${esc(extOf(f))}</span>
-      <span class="nm"><b>${esc(f.name)}</b><small>${ext ? "새 창에서 열림" : esc(f.size || "")}</small></span>
-      <a class="dl" href="${hrefOf(f)}" ${dlAttr(f)} aria-label="${esc(f.name)} ${ext ? "열기" : "내려받기"}">${ext ? EXT_ICON : DL_ICON}</a>
+      <span class="ext">${esc(badgeOf(f))}</span>
+      <span class="nm"><b>${esc(nameOf(f))}</b><small>${esc(descOf(f))}</small></span>
+      <a class="dl" href="${hrefOf(f)}" ${dlAttr(f)} aria-label="${esc(nameOf(f))} ${ext ? "열기" : "내려받기"}">${ext ? EXT_ICON : DL_ICON}</a>
     </li>`;
   }
 
