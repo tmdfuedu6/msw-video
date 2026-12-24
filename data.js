@@ -5,7 +5,7 @@
 
    ■ 영상 1편 = { } 한 덩어리
      id        : 주소에 쓰이는 고유값 (영문·숫자, 바꾸지 않기)
-     no        : 편 번호 (목록 정렬 순서)
+     no        : 정렬 순서 (화면에 번호로 보이지 않음 — 순서대로 보는 강좌가 아님)
      type      : "tip"(수업 TIP) / "fix"(문제해결) / "game"(게임확장)
      audience  : "all"(학생·강사 공용) / "teacher"(강사용)
      title     : 제목 — 줄바꿈하고 싶은 곳에 \n
@@ -24,13 +24,15 @@
 window.LMS = {
   site: {
     title: "MSW 크리에이터 스쿨 교육영상",
-    contact: "MSW 크리에이터 스쿨 운영센터 · 02-6403-2071"
+    logo: "assets/logo-mcs.png",       // 로고를 바꾸려면 assets/에 파일을 넣고 경로 수정
+    hero: "packs"                      // 메인 상단: "packs"(상황별 고르기) / "minimal"(텍스트형) / "banner"(일러스트형)
   },
 
+  /* 유형 = 확장팩 묶음. ask: 메인 상단 카드에 보일 상황 문구, short: 리스트형 번호칸 표기 */
   types: {
-    tip:  { name: "수업 TIP", color: "#40B9EB", tint: "#E3F4FC" },
-    fix:  { name: "문제해결", color: "#F7AAD3", tint: "#FDEBF4" },
-    game: { name: "게임확장", color: "#FFDB43", tint: "#FFF6D1" }
+    tip:  { name: "수업 TIP", color: "#40B9EB", tint: "#E3F4FC", short: "TIP",  ask: "더 잘 만들고 싶어요",     desc: "수업 내용을 한 단계 더 깊게" },
+    fix:  { name: "문제해결", color: "#F7AAD3", tint: "#FDEBF4", short: "FIX",  ask: "실습하다 막혔어요",       desc: "자주 만나는 오류를 바로 해결" },
+    game: { name: "게임확장", color: "#FFDB43", tint: "#FFF6D1", short: "PLUS", ask: "게임을 더 확장하고 싶어요", desc: "새로운 재미 요소 추가하기" }
   },
 
   videos: [

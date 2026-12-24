@@ -1,28 +1,36 @@
 /* =========================================================
    MSW 크리에이터 스쿨 교육영상 — 화면 로직 (보통은 수정 불필요)
-   라우트: #/  목록 · #/v/{id}  영상 · #/files  자료실
-   시청 기록은 이 브라우저(localStorage)에만 남고 서버로 보내지 않음
+   라우트: #/  메인(갤러리형·리스트형) · #/v/{id}  영상
+   시청 기록·보기 방식은 이 브라우저(localStorage)에만 남고 서버로 보내지 않음
    ========================================================= */
 (function () {
   "use strict";
   const D = window.LMS;
   const T = D.types;
+  const S = D.site;
+  const LOGO = S.logo || "assets/logo-msw.png";
   const $app = document.getElementById("app");
-  const V = D.videos.slice().sort((a, b) => a.no - b.no);
+  /* 정렬: 유형 순서(data.js types 순) → no. 순서대로 보는 강좌가 아니므로 번호는 화면에 표시하지 않음 */
+  const TORD = Object.keys(T);
+  const V = D.videos.slice().sort((a, b) => (TORD.indexOf(a.type) - TORD.indexOf(b.type)) || (a.no - b.no));
   const AUD = { all: "학생·강사 공용", teacher: "강사용" };
-  const WKEY = "mcs-lms-watched";
+  const WKEY = "mcs-lms-watched", VKEY = "mcs-lms-view";
 
-  document.getElementById("contact").textContent = D.site.contact;
+  /* 메인 상단 형태: data.js 값, 주소에 ?hero=minimal 등을 붙이면 미리보기용으로 덮어씀 */
+  const HERO = new URLSearchParams(location.search).get("hero") || S.hero || "packs";
 
-  /* 필터 상태 (세션 동안 유지) */
-  const st = { type: "all", aud: "all", q: "" };
+  document.querySelectorAll("img[data-logo]").forEach(i => { i.src = LOGO; });
+
+  /* 필터 상태 */
+  const st = { type: "all", aud: "all", q: "", view: load(VKEY) === "list" ? "list" : "gallery" };
 
   /* ---------- 유틸 ---------- */
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const one = s => String(s).replace(/\n/g, " ");
-  const epNo = v => String(v.no).padStart(2, "0");
   const HB = "<i></i><i></i><i></i><i></i>";
 
+  function load(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function save(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   function ytId(url) {
     if (!url) return "";
     url = url.trim();
@@ -30,13 +38,13 @@
     const m = url.match(/(?:youtu\.be\/|[?&]v=|\/embed\/|\/shorts\/|\/live\/)([\w-]{11})/);
     return m ? m[1] : "";
   }
-  function watched() { try { return JSON.parse(localStorage.getItem(WKEY)) || []; } catch (e) { return []; } }
+  function watched() { try { return JSON.parse(load(WKEY)) || []; } catch (e) { return []; } }
   function setWatched(id, on) {
     const w = new Set(watched());
     on ? w.add(id) : w.delete(id);
-    try { localStorage.setItem(WKEY, JSON.stringify([...w])); } catch (e) {}
+    save(WKEY, JSON.stringify([...w]));
   }
-  function isExternal(p) { return /^https?:\/\//i.test(p); }
+  const isExternal = p => /^https?:\/\//i.test(p);
   function extOf(f) {
     if (isExternal(f.path)) return /drive\.google|docs\.google/.test(f.path) ? "DRIVE" : "LINK";
     const m = f.path.match(/\.([a-z0-9]{1,5})$/i);
@@ -46,56 +54,100 @@
     const m = f.path.match(/\.[a-z0-9]{1,5}$/i);
     return f.name.replace(/[\\/:*?"<>|]/g, "") + (m ? m[0] : "");
   }
-  function chip(type, on) {
+  const dlAttr = f => isExternal(f.path) ? 'target="_blank" rel="noopener"' : `download="${esc(dlName(f))}"`;
+  function chip(type) {
     const t = T[type];
-    return `<span class="chip${on === false ? "" : " on"}" style="background:${t.color}">${esc(t.name)}</span>`;
+    return `<span class="chip" style="background:${t.color}">${esc(t.name)}</span>`;
   }
-  function keyVars(type) { return `--key:${T[type].color};--key-t:${T[type].tint}`; }
+  const keyVars = type => `--key:${T[type].color};--key-t:${T[type].tint}`;
   const DL_ICON = '<svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>';
   const EXT_ICON = '<svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></svg>';
-
-  function setNav(name) {
-    document.querySelectorAll("[data-nav]").forEach(a => a.classList.toggle("on", a.dataset.nav === name));
-  }
+  const ICON_GAL = '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8"/><rect x="13" y="3" width="8" height="8"/><rect x="3" y="13" width="8" height="8"/><rect x="13" y="13" width="8" height="8"/></svg>';
+  const ICON_LIST = '<svg viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12"/><rect x="3" y="4.5" width="3" height="3"/><rect x="3" y="10.5" width="3" height="3"/><rect x="3" y="16.5" width="3" height="3"/></svg>';
 
   /* ---------- 썸네일 (시안 #2 교육주제) ---------- */
-  function thumb(v) {
+  function thumb(v, cls) {
     const chips = Object.keys(T).map(k => `<span class="${k === v.type ? "on" : ""}" style="background:${T[k].color}">${esc(T[k].name)}</span>`).join("");
-    return `<div class="thumb hb" style="${keyVars(v.type)}">
+    return `<div class="thumb hb ${cls || ""}" style="${keyVars(v.type)}">
       <div class="scr">
-        <span class="ep">${v.audience === "teacher" ? "강사용" : "EP." + epNo(v)}</span>
-        ${v.audience === "teacher" ? '<span class="tch">FOR TEACHER</span>' : ""}
+        ${v.audience === "teacher" ? '<span class="ep">강사용</span><span class="tch">FOR TEACHER</span>' : ""}
         <div class="ttl">${esc(v.title)}</div>
         <div class="chips">${chips}</div>
-        <img class="lg" src="assets/logo-msw.png" alt="">
+        <img class="lg" src="${esc(LOGO)}" alt="">
         <span class="play" aria-hidden="true"></span>
       </div>${HB}
     </div>`;
   }
 
-  /* ---------- 목록 ---------- */
-  function renderList() {
-    setNav("list");
+  /* ---------- 메인 상단 ---------- */
+  const INTRO = "더 잘 만들고 싶을 때,<br>실습하다 막혔을 때,<br>게임을 더 확장하고 싶을 때,";
+  const H1 = `<span class="hb">나에게 필요한 영상을 찾아보세요.${HB}</span>`;
+
+  function heroHTML() {
     const nFiles = V.reduce((s, v) => s + (v.files || []).length, 0);
-    const audOk = v => st.aud === "all" || (st.aud === "common" ? v.audience === "all" : v.audience === st.aud);
+    const stats = `<div class="stats">
+        <span>영상 <b>${V.length}</b>편</span>
+        <span>수업 자료 <b>${nFiles}</b>개</span>
+      </div>`;
+
+    if (HERO === "minimal") {
+      return `<section class="hero-min grid-bg">
+        <div class="wrap hm-in">
+          <p class="intro">${INTRO}</p>
+          <h1>${H1}</h1>
+          ${stats}
+        </div>
+        <img class="peek" src="assets/chars-peek.png" alt="">
+      </section>`;
+    }
+
+    if (HERO === "banner") {
+      return `<section class="hero">
+        <div class="hero-in">
+          <p class="intro">${INTRO}</p>
+          <h1>${H1}</h1>
+          ${stats}
+          <img class="hero-art" src="assets/banner-yellow.png" alt="">
+        </div>
+      </section>`;
+    }
+
+    /* packs: 상황별로 유형(확장팩)을 고르는 카드가 메인 비주얼 */
+    return `<section class="hero-pk grid-bg">
+      <div class="wrap hp-in">
+        <div class="hp-txt">
+          <p class="intro">${INTRO}</p>
+          <h1>${H1}</h1>
+          ${stats}
+        </div>
+        <div class="packs">
+          <p class="packs-q">지금 어떤 상황인가요?</p>
+          ${TORD.map(k => { const n = V.filter(v => v.type === k).length; return `
+          <button type="button" class="pack hb" data-pack="${k}" style="${keyVars(k)}">
+            <span class="pk-tag">${esc(T[k].short || "")}</span>
+            <span class="pk-body"><b>${esc(T[k].ask || T[k].name)}</b><small>${esc(T[k].name)} · ${n}편 — ${esc(T[k].desc || "")}</small></span>
+            <span class="arr"></span>${HB}
+          </button>`; }).join("")}
+        </div>
+      </div>
+    </section>`;
+  }
+
+  /* ---------- 메인 ---------- */
+  function audOk(v) { return st.aud === "all" || (st.aud === "common" ? v.audience === "all" : v.audience === st.aud); }
+  function filtered() {
+    const q = st.q.trim().toLowerCase();
+    return V.filter(v =>
+      (st.type === "all" || v.type === st.type) && audOk(v) &&
+      (!q || (one(v.title) + " " + v.summary + " " + (v.toc || []).join(" ") + " " + (v.files || []).map(f => f.name).join(" ")).toLowerCase().includes(q)));
+  }
+
+  function renderMain() {
     const cnt = k => V.filter(v => (k === "all" || v.type === k) && audOk(v)).length;
     const tabs = [["all", "전체", null]].concat(Object.keys(T).map(k => [k, T[k].name, T[k].color]));
 
     $app.innerHTML = `
-      <section class="hero">
-        <div class="hero-in">
-          <span class="pill">MSW 크리에이터 스쿨 교육영상</span>
-          <h1>보고, 따라 하고,<br><span class="hb">내 게임으로 만들기${HB}</span></h1>
-          <p class="lead">수업에서 배운 내용을 영상으로 다시 보고, 실습 자료도 함께 내려받으세요.</p>
-          <div class="stats">
-            <span>영상 <b>${V.length}</b>편</span>
-            <span>수업 자료 <b>${nFiles}</b>개</span>
-            ${Object.keys(T).map(k => `<span><i style="width:10px;height:10px;border-radius:50%;background:${T[k].color};border:1.5px solid var(--ink)"></i>${esc(T[k].name)}</span>`).join("")}
-          </div>
-          <img class="hero-art" src="assets/banner-yellow.png" alt="">
-        </div>
-      </section>
-
+      ${heroHTML()}
       <div class="filters">
         <div class="wrap filters-in">
           <div class="tabs" role="tablist" aria-label="영상 유형">
@@ -110,65 +162,93 @@
                 <option value="teacher">강사용</option>
               </select>
             </label>
-            <input class="search" id="q" type="search" placeholder="제목·내용 검색" value="${esc(st.q)}" aria-label="영상 검색">
+            <input class="search" id="q" type="search" placeholder="제목·내용·자료 검색" value="${esc(st.q)}" aria-label="영상 검색">
+            <div class="views" role="group" aria-label="보기 방식">
+              <button type="button" data-view="gallery" class="${st.view === "gallery" ? "on" : ""}" aria-pressed="${st.view === "gallery"}" title="갤러리형">${ICON_GAL}<span>갤러리</span></button>
+              <button type="button" data-view="list" class="${st.view === "list" ? "on" : ""}" aria-pressed="${st.view === "list"}" title="리스트형">${ICON_LIST}<span>리스트</span></button>
+            </div>
           </div>
         </div>
       </div>
 
-      <section class="section">
+      <section class="section" id="videos">
         <div class="wrap">
           <div class="sec-hd">
             <h2 id="secTitle"></h2><span class="sub" id="secSub"></span>
-            <div class="progress" id="prog"></div>
           </div>
-          <div class="cards" id="cards"></div>
+          <div id="out"></div>
         </div>
       </section>`;
 
     const sel = document.getElementById("aud");
     sel.value = st.aud;
-    sel.addEventListener("change", () => { st.aud = sel.value; renderList(); });
-    $app.querySelectorAll(".tab").forEach(b => b.addEventListener("click", () => { st.type = b.dataset.type; renderList(); }));
+    sel.addEventListener("change", () => { st.aud = sel.value; keep(renderMain); });
+    $app.querySelectorAll(".tab").forEach(b => b.addEventListener("click", () => { st.type = b.dataset.type; keep(renderMain); }));
+    $app.querySelectorAll("[data-view]").forEach(b => b.addEventListener("click", () => {
+      st.view = b.dataset.view; save(VKEY, st.view); keep(renderMain);
+    }));
+    $app.querySelectorAll("[data-pack]").forEach(b => b.addEventListener("click", () => {
+      st.type = b.dataset.pack; st.q = ""; renderMain();
+      document.getElementById("videos").scrollIntoView({ behavior: "smooth" });
+    }));
     const q = document.getElementById("q");
-    q.addEventListener("input", () => { st.q = q.value; drawCards(); });
-    drawCards();
+    q.addEventListener("input", () => { st.q = q.value; drawOut(); });
+    drawOut();
   }
 
-  function drawCards() {
-    const list = filteredAud();
-    const w = new Set(watched());
-    const tName = st.type === "all" ? "전체 영상" : T[st.type].name;
-    document.getElementById("secTitle").textContent = tName;
-    document.getElementById("secSub").textContent = `${list.length}편` + (st.aud !== "all" ? ` · ${st.aud === "teacher" ? "강사용" : "학생·강사 공용"}` : "");
-    const done = V.filter(v => w.has(v.id)).length;
-    document.getElementById("prog").innerHTML = `내 시청 ${done}/${V.length} <span class="bar"><span style="width:${Math.round(done / V.length * 100)}%"></span></span>`;
+  /* 필터를 눌러 다시 그릴 때 스크롤 위치 유지 */
+  function keep(fn) { const y = window.scrollY; fn(); window.scrollTo(0, y); }
 
-    const box = document.getElementById("cards");
+  function drawOut() {
+    const list = filtered();
+    const w = new Set(watched());
+    document.getElementById("secTitle").textContent = st.type === "all" ? "전체 영상" : T[st.type].name;
+    document.getElementById("secSub").textContent = `${list.length}편` + (st.aud !== "all" ? ` · ${st.aud === "teacher" ? "강사용" : "학생·강사 공용"}` : "");
+
+    const out = document.getElementById("out");
     if (!list.length) {
-      box.innerHTML = `<div class="empty" style="grid-column:1/-1"><img src="assets/chars-group.png" alt=""><b>찾는 영상이 없어요</b>다른 검색어나 유형을 선택해 보세요.</div>`;
+      out.innerHTML = `<div class="empty"><img src="assets/chars-group.png" alt=""><b>찾는 영상이 없어요</b>다른 검색어나 유형을 선택해 보세요.</div>`;
       return;
     }
-    box.innerHTML = list.map(v => `
+    out.innerHTML = st.view === "list" ? listHTML(list, w) : galleryHTML(list, w);
+  }
+
+  function galleryHTML(list, w) {
+    return `<div class="cards">${list.map(v => `
       <a class="card" href="#/v/${esc(v.id)}" style="${keyVars(v.type)}">
         ${thumb(v)}
         <div class="card-meta">
           ${chip(v.type)}
           ${v.audience === "teacher" ? '<span class="badge-t">강사용</span>' : ""}
           ${w.has(v.id) ? '<span class="watched">시청 완료</span>' : ""}
-          <span class="dur">${v.youtube ? esc(v.duration || "") : "영상 준비중"}</span>
+          <span class="dur">${(v.files || []).length ? `자료 ${v.files.length} · ` : ""}${v.youtube ? esc(v.duration || "") : "영상 준비중"}</span>
         </div>
         <h3>${esc(one(v.title))}</h3>
         <p>${esc(v.summary)}</p>
-      </a>`).join("");
+      </a>`).join("")}</div>`;
   }
 
-  /* st.aud: "all"(전체) / "common"(공용만) / "teacher"(강사용만) */
-  function filteredAud() {
-    const q = st.q.trim().toLowerCase();
-    return V.filter(v =>
-      (st.type === "all" || v.type === st.type) &&
-      (st.aud === "all" || (st.aud === "common" ? v.audience === "all" : v.audience === st.aud)) &&
-      (!q || (one(v.title) + " " + v.summary + " " + (v.toc || []).join(" ")).toLowerCase().includes(q)));
+  /* 리스트형: 영상 + 자료를 한 줄에 (자료실 역할 겸함) */
+  function listHTML(list, w) {
+    return `<ol class="vlist">${list.map(v => {
+      const files = v.files || [];
+      return `<li style="${keyVars(v.type)}">
+        <a class="vl-main" href="#/v/${esc(v.id)}">
+          <span class="vl-no">${v.audience === "teacher" ? "강사" : esc(T[v.type].short || "")}</span>
+          <span class="vl-body">
+            <span class="vl-meta">${chip(v.type)}${v.audience === "teacher" ? '<span class="badge-t">강사용</span>' : ""}${w.has(v.id) ? '<span class="watched">시청 완료</span>' : ""}</span>
+            <b class="vl-title">${esc(one(v.title))}</b>
+            <span class="vl-sum">${esc(v.summary)}</span>
+          </span>
+          <span class="vl-dur">${v.youtube ? esc(v.duration || "재생") : "영상 준비중"}</span>
+        </a>
+        <div class="vl-files">
+          ${files.length ? files.map(f => `<a class="fchip" href="${esc(f.path)}" ${dlAttr(f)} title="${esc(f.name)}">
+              <span class="ext">${esc(extOf(f))}</span><span class="fn">${esc(f.name)}</span>${isExternal(f.path) ? EXT_ICON : DL_ICON}</a>`).join("")
+            : '<span class="nofile">자료 없음</span>'}
+        </div>
+      </li>`;
+    }).join("")}</ol>`;
   }
 
   /* ---------- 상세 ---------- */
@@ -177,27 +257,28 @@
     return `<li>
       <span class="ext">${esc(extOf(f))}</span>
       <span class="nm"><b>${esc(f.name)}</b><small>${ext ? "새 창에서 열림" : esc(f.size || "")}</small></span>
-      <a class="dl" href="${esc(f.path)}" ${ext ? 'target="_blank" rel="noopener"' : `download="${esc(dlName(f))}"`} aria-label="${esc(f.name)} ${ext ? "열기" : "내려받기"}">${ext ? EXT_ICON : DL_ICON}</a>
+      <a class="dl" href="${esc(f.path)}" ${dlAttr(f)} aria-label="${esc(f.name)} ${ext ? "열기" : "내려받기"}">${ext ? EXT_ICON : DL_ICON}</a>
     </li>`;
   }
 
   function renderVideo(id) {
     const i = V.findIndex(v => v.id === id);
     if (i < 0) { location.hash = "#/"; return; }
-    setNav("");
-    const v = V[i], prev = V[i - 1], next = V[i + 1];
+    const v = V[i];
+    const rel = V.filter(x => x.type === v.type && x.id !== v.id).slice(0, 3);
+    const others = TORD.filter(k => k !== v.type);
     const yid = ytId(v.youtube);
     const isW = watched().includes(v.id);
     const files = v.files || [];
-    document.title = one(v.title) + " · " + D.site.title;
+    document.title = one(v.title) + " · " + S.title;
 
     $app.innerHTML = `
       <article class="detail" style="${keyVars(v.type)}">
         <div class="wrap">
-          <a class="back" href="#/">영상 목록</a>
+          <a class="back" href="#/">전체 영상</a>
           <div class="d-hd">
-            <span class="nb">${v.audience === "teacher" ? "강사용" : "EP." + epNo(v)}</span>
             ${chip(v.type)}
+            ${v.audience === "teacher" ? '<span class="badge-t">강사용</span>' : ""}
             <span class="chip" style="background:var(--line-2)">${AUD[v.audience]}</span>
           </div>
           <h1 class="d-title">${esc(one(v.title))}</h1>
@@ -219,7 +300,7 @@
 
             <aside class="side">
               <div class="toc">
-                <span class="pill">오늘 수업 내용</span>
+                <span class="pill">이 영상에서 다루는 내용</span>
                 <ol>${(v.toc || []).map((t, n) => `<li><span class="nb">${n + 1}</span><span>${esc(t)}</span></li>`).join("")}</ol>
               </div>
               <div class="box">
@@ -229,13 +310,18 @@
             </aside>
           </div>
 
-          <nav class="pn" aria-label="다른 영상">
-            ${prev ? `<a href="#/v/${esc(prev.id)}" style="--k:${T[prev.type].color}"><small>이전 영상</small><b>${esc(one(prev.title))}</b></a>` : "<span></span>"}
-            ${next ? `<a class="nx" href="#/v/${esc(next.id)}" style="--k:${T[next.type].color}"><small>다음 영상</small><b>${esc(one(next.title))}</b></a>` : ""}
-          </nav>
+          <section class="rel">
+            <div class="sec-hd"><h2>${esc(T[v.type].name)} 영상 더 보기</h2>
+              <span class="sub">다른 유형: ${others.map(k => `<a href="#/" data-goto="${k}" class="rel-go">${esc(T[k].name)}</a>`).join(" · ")}</span></div>
+            ${rel.length ? `<div class="cards">${rel.map(x => `
+              <a class="card" href="#/v/${esc(x.id)}" style="${keyVars(x.type)}">${thumb(x)}
+                <h3>${esc(one(x.title))}</h3></a>`).join("")}</div>`
+              : `<p class="nofile">이 유형의 다른 영상은 아직 없어요.</p>`}
+          </section>
         </div>
       </article>`;
 
+    $app.querySelectorAll("[data-goto]").forEach(a => a.addEventListener("click", () => { st.type = a.dataset.goto; }));
     const b = document.getElementById("wbtn");
     b.addEventListener("click", () => {
       const on = !watched().includes(v.id);
@@ -245,39 +331,16 @@
     });
   }
 
-  /* ---------- 자료실 ---------- */
-  function renderFiles() {
-    setNav("files");
-    const rows = [];
-    V.forEach(v => (v.files || []).forEach(f => rows.push({ v, f })));
-    $app.innerHTML = `
-      <section class="section">
-        <div class="wrap">
-          <div class="sec-hd"><h2>자료실</h2><span class="sub">영상별 수업 자료 ${rows.length}개</span></div>
-          ${rows.length ? `<table class="ftable">
-            <thead><tr><th>자료</th><th>영상</th><th>형식·크기</th><th style="width:60px"></th></tr></thead>
-            <tbody>${rows.map(({ v, f }) => {
-              const ext = isExternal(f.path);
-              return `<tr style="${keyVars(v.type)}">
-                <td><span class="fn"><span class="ext">${esc(extOf(f))}</span>${esc(f.name)}</span></td>
-                <td class="v">${chip(v.type)}${v.audience === "teacher" ? '<span class="badge-t" style="margin-right:6px">강사용</span>' : ""}<a href="#/v/${esc(v.id)}">${esc(one(v.title))}</a></td>
-                <td class="c">${ext ? "외부 링크" : esc(extOf(f) + (f.size ? " · " + f.size : ""))}</td>
-                <td><a class="dl" href="${esc(f.path)}" ${ext ? 'target="_blank" rel="noopener"' : `download="${esc(dlName(f))}"`} aria-label="${esc(f.name)} 내려받기">${ext ? EXT_ICON : DL_ICON}</a></td>
-              </tr>`;
-            }).join("")}</tbody></table>`
-          : `<div class="empty"><img src="assets/chars-group.png" alt=""><b>아직 등록된 자료가 없어요</b></div>`}
-        </div>
-      </section>`;
-  }
-
   /* ---------- 라우터 ---------- */
   function route() {
     const h = location.hash.replace(/^#/, "") || "/";
-    document.title = D.site.title;
+    document.title = S.title;
     const m = h.match(/^\/v\/([\w-]+)/);
     if (m) renderVideo(m[1]);
-    else if (h.startsWith("/files")) renderFiles();
-    else renderList();
+    else {
+      if (h.startsWith("/files")) { st.view = "list"; history.replaceState(null, "", "#/"); } // 예전 자료실 주소 호환
+      renderMain();
+    }
     window.scrollTo(0, 0);
   }
   window.addEventListener("hashchange", route);
