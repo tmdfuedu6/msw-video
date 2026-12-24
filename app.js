@@ -32,6 +32,20 @@
 
   /* ---------- 유틸 ---------- */
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  /* 상세 소개: "1. 제목" → 번호 항목, "- 내용" → 불릿, "※ …" → 참고, 그 밖의 줄 → 문단 */
+  function sumHTML(text) {
+    let out = "", ul = false;
+    const close = () => { if (ul) { out += "</ul>"; ul = false; } };
+    String(text || "").split(/\n/).map(t => t.trim()).filter(Boolean).forEach(t => {
+      let m;
+      if ((m = t.match(/^(\d+)[.)]\s*(.+)$/))) { close(); out += `<div class="s-h"><span class="s-n">${m[1]}</span><b>${esc(m[2])}</b></div>`; }
+      else if ((m = t.match(/^[-•·]\s*(.+)$/))) { if (!ul) { out += "<ul class=\"s-ul\">"; ul = true; } out += `<li>${esc(m[1])}</li>`; }
+      else if (/^※/.test(t)) { close(); out += `<p class="s-note">${esc(t)}</p>`; }
+      else { close(); out += `<p>${esc(t)}</p>`; }
+    });
+    close(); return out;
+  }
   const one = s => String(s).replace(/\n/g, " ");
   const HB = "<i></i><i></i><i></i><i></i>";
 
@@ -164,7 +178,7 @@
     const q = st.q.trim().toLowerCase();
     return V.filter(v =>
       inTab(v, st.type) &&
-      (!q || (one(v.title) + " " + v.summary + " " + (v.toc || []).join(" ") + " " + (v.files || []).map(f => f.name).join(" ")).toLowerCase().includes(q)));
+      (!q || (one(v.title) + " " + (v.short || "") + " " + v.summary + " " + (v.toc || []).join(" ") + " " + (v.files || []).map(f => f.name).join(" ")).toLowerCase().includes(q)));
   }
 
   function renderMain() {
@@ -239,7 +253,7 @@
           <span class="dur">${(v.files || []).length ? `자료 ${v.files.length}` : ""}</span>
         </div>
         <h3>${esc(one(v.title))}</h3>
-        <p>${esc(v.summary)}</p>
+        ${v.short ? `<p>${esc(v.short)}</p>` : ""}
       </a>`).join("")}</div>`;
   }
 
@@ -252,7 +266,7 @@
           <span class="vl-body">
             <span class="vl-meta">${chip(v.type)}${v.audience === "teacher" ? '<span class="badge-t">강사용</span>' : ""}</span>
             <b class="vl-title">${esc(one(v.title))}</b>
-            <span class="vl-sum">${esc(v.summary)}</span>
+            ${v.short ? `<span class="vl-sum">${esc(v.short)}</span>` : ""}
           </span>
         </a>
         <div class="vl-files">
@@ -306,7 +320,7 @@
               ${yid ? `<div class="d-bar">
                 <a class="btn" href="https://www.youtube.com/watch?v=${yid}" target="_blank" rel="noopener">YouTube에서 보기</a>
               </div>` : ""}
-              ${v.summary ? `<div class="d-sum"><strong>이 영상에서는</strong>${esc(v.summary)}</div>` : ""}
+              ${v.summary ? `<div class="d-sum"><strong>이 영상에서는</strong>${sumHTML(v.summary)}</div>` : ""}
             </div>
 
             <aside class="side">
@@ -392,7 +406,8 @@
         audience: /강사/.test(get(r, "대상")) ? "teacher" : "all",
         title: get(r, "제목").replace(/\r/g, ""),
         youtube: get(r, "유튜브 링크"),
-        summary: get(r, "소개"),
+        short: get(r, "한줄소개").replace(/\s+/g, " ").trim(),
+        summary: get(r, "소개").replace(/\r/g, "").trim(),
         toc: get(r, "목차").split(/\r?\n/).map(t => t.trim()).filter(Boolean),
         files
       };

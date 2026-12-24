@@ -12,7 +12,8 @@
      title     : 제목 — 줄바꿈하고 싶은 곳에 \n
      youtube   : 유튜브 주소 그대로 붙여넣기 (youtu.be/…, watch?v=…, shorts/… 모두 가능)
                  영상이 아직 없으면 public: false로 숨겨 두기
-     summary   : 한두 문장 소개
+     short     : 한줄소개 — 메인 카드·리스트용 (짧게 한 줄)
+     summary   : 소개 — 상세 페이지용 줄글 설명
      toc       : "오늘 수업 내용" 목차 (2~4개 권장)
      files     : 내려받기 자료. 파일은 files/ 폴더에 넣고 경로를 적습니다.
                  { name:"화면에 보일 이름", path:"files/폴더/파일명.확장자", size:"1.2MB" }

@@ -89,7 +89,7 @@ ul.lf li::before{content:"";position:absolute;left:3px;top:.55em;width:7px;heigh
 .card:focus-visible{outline:none}
 .card-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .card h3{font-size:17.5px;font-weight:800;letter-spacing:-.02em;line-height:1.3}
-.card p{font-size:14px;line-height:1.45;color:var(--ink-2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card p{font-size:14px;line-height:1.45;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .card .dur{margin-left:auto;font-size:12.5px;color:var(--ink-3);font-weight:600}
 
 /* 썸네일 = 시안 #2 교육주제 화면 축소판 */
@@ -131,7 +131,16 @@ ul.lf li::before{content:"";position:absolute;left:3px;top:.55em;width:7px;heigh
 .btn.dark{background:var(--ink);color:#fff}
 .btn.sm{padding:6px 12px;font-size:13px}
 .d-sum{margin-top:22px;padding:20px 22px;background:var(--bg);border-top:3px solid var(--ink);font-size:15.5px;line-height:1.7;color:var(--ink-2)}
-.d-sum strong{display:block;color:var(--ink);font-size:15px;margin-bottom:6px}
+.d-sum strong{display:block;color:var(--ink);font-size:15px;margin-bottom:10px}
+.d-sum p{margin:2px 0}
+.d-sum .s-h{display:flex;align-items:center;gap:9px;margin-top:14px;color:var(--ink);font-size:15px}
+.d-sum strong+.s-h{margin-top:0}
+.d-sum .s-n{flex:none;display:grid;place-items:center;width:21px;height:21px;background:var(--ink);color:#fff;font-size:12px;font-weight:800}
+.d-sum .s-ul{margin:4px 0 0 30px;padding:0;list-style:none}
+.d-sum .s-ul li{position:relative;padding-left:13px;font-size:14.5px;line-height:1.65}
+.d-sum .s-ul li::before{content:"";position:absolute;left:0;top:.72em;width:5px;height:5px;background:var(--ink-3)}
+.d-sum .s-note{margin-top:12px;font-size:13.5px;color:var(--ink-3)}
+.d-sum .s-note+.s-note{margin-top:2px}
 
 /* 사이드: 오늘 수업 내용 (#3) + 자료 */
 .side{display:flex;flex-direction:column;gap:20px;position:sticky;top:88px}
@@ -256,7 +265,6 @@ ul.lf li::before{content:"";position:absolute;left:3px;top:.55em;width:7px;heigh
   .views button span{display:none}
   .vl-main{grid-template-columns:minmax(0,1fr)}
   .vl-dur{display:none}
-  .vl-sum{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
   .vlist>li::before{display:none}
   .wrap{padding-left:16px;padding-right:16px}
   .top-in{height:56px;gap:12px}
