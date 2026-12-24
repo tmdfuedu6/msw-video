@@ -57,11 +57,11 @@
       return { href: `https://drive.google.com/uc?export=download&id=${m[1]}`, ext: nameExt(f) || "FILE", direct: true };
     }
     if (/^https?:\/\//i.test(p)) return { href: p, ext: "LINK", external: true };
-    const e = p.match(/\.([a-z0-9]{1,5})$/i);
+    const e = p.match(/\.([a-z0-9]{1,12})$/i);
     return { href: p, ext: e ? e[1].toUpperCase() : (nameExt(f) || "FILE"), local: true };
   }
   /* 자료 이름 끝의 확장자(.pdf 등)는 유형 표시에 쓰고, 화면의 이름에서는 뺌 */
-  const EXT_RE = /\.([a-z0-9]{2,5})$/i;
+  const EXT_RE = /\.([a-z0-9]{2,12})$/i;
   function nameExt(f) { const m = String(f.name || "").trim().match(EXT_RE); return m ? m[1].toUpperCase() : ""; }
   const nameOf = f => String(f.name || "").trim().replace(EXT_RE, "") || "자료";
   const TYPE_DESC = {
@@ -69,9 +69,12 @@
     XLS: "엑셀 파일", XLSX: "엑셀 파일", CSV: "엑셀 파일", PPT: "파워포인트", PPTX: "파워포인트",
     ZIP: "압축 파일", "7Z": "압축 파일", RAR: "압축 파일",
     PNG: "이미지", JPG: "이미지", JPEG: "이미지", GIF: "이미지", WEBP: "이미지", SVG: "이미지",
-    MP4: "동영상", MOV: "동영상", MP3: "오디오", WAV: "오디오", TXT: "텍스트 파일"
+    MP4: "동영상", MOV: "동영상", MP3: "오디오", WAV: "오디오", TXT: "텍스트 파일",
+    MODPACKAGE: "MSW 패키지 파일"
   };
-  function badgeOf(f) { const e = extOf(f); return e === "FILE" ? "자료" : e; }
+  /* 유형 박스에 다 안 들어가는 긴 확장자는 짧은 표기로 */
+  const BADGE = { MODPACKAGE: "MSW" };
+  function badgeOf(f) { const e = extOf(f); return e === "FILE" ? "자료" : BADGE[e] || (e.length > 4 ? e.slice(0, 4) : e); }
   function descOf(f) {
     const l = linkOf(f);
     if (l.external) return "새 창에서 열림";
@@ -81,7 +84,7 @@
   const isExternal = p => linkOf({ path: p }).external === true;
   const extOf = f => linkOf(f).ext;
   function dlName(f) {
-    const m = String(f.path).match(/\.[a-z0-9]{1,5}$/i);
+    const m = String(f.path).match(/\.[a-z0-9]{1,12}$/i);
     return nameOf(f).replace(/[\\/:*?"<>|]/g, "") + (m ? m[0] : "");
   }
   const dlAttr = f => { const l = linkOf(f); return l.external ? 'target="_blank" rel="noopener"' : l.local ? `download="${esc(dlName(f))}"` : ""; };
