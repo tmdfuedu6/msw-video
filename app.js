@@ -22,7 +22,7 @@
   document.querySelectorAll("img[data-logo]").forEach(i => { i.src = LOGO; });
 
   /* 필터 상태 */
-  const st = { type: "all", aud: "all", q: "", view: load(VKEY) === "list" ? "list" : "gallery" };
+  const st = { type: "all", q: "", view: load(VKEY) === "list" ? "list" : "gallery" };
 
   /* ---------- 유틸 ---------- */
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -85,7 +85,7 @@
 
   function heroHTML() {
     const stats = `<div class="stats">
-        <span>영상 <b>${V.length}</b>편</span>
+        <span>영상 <b>${V.filter(v => v.audience !== "teacher").length}</b>편</span>
       </div>`;
 
     if (HERO === "minimal") {
@@ -120,7 +120,7 @@
         </div>
         <div class="packs">
           <p class="packs-q">지금 어떤 상황인가요?</p>
-          ${TORD.map(k => { const n = V.filter(v => v.type === k).length; return `
+          ${TORD.map(k => { const n = V.filter(v => inTab(v, k)).length; return `
           <button type="button" class="pack hb" data-pack="${k}" style="${keyVars(k)}">
             <span class="pk-tag">${esc(T[k].name)}</span>
             <span class="pk-body"><b>${esc(T[k].ask || T[k].name)}</b><small>${n}편 · ${esc(T[k].desc || "")}</small></span>
@@ -132,34 +132,30 @@
   }
 
   /* ---------- 메인 ---------- */
-  function audOk(v) { return st.aud === "all" || (st.aud === "common" ? v.audience === "all" : v.audience === st.aud); }
+  /* 기본 목록은 학생용만, 강사용은 '강사' 탭에서만 */
+  function inTab(v, k) { return k === "teacher" ? v.audience === "teacher" : v.audience !== "teacher" && (k === "all" || v.type === k); }
   function filtered() {
     const q = st.q.trim().toLowerCase();
     return V.filter(v =>
-      (st.type === "all" || v.type === st.type) && audOk(v) &&
+      inTab(v, st.type) &&
       (!q || (one(v.title) + " " + v.summary + " " + (v.toc || []).join(" ") + " " + (v.files || []).map(f => f.name).join(" ")).toLowerCase().includes(q)));
   }
 
   function renderMain() {
-    const cnt = k => V.filter(v => (k === "all" || v.type === k) && audOk(v)).length;
-    const tabs = [["all", "전체", null]].concat(Object.keys(T).map(k => [k, T[k].name, T[k].color]));
+    const cnt = k => V.filter(v => inTab(v, k)).length;
+    const tab = ([k, n, c]) => `<button class="tab${st.type === k ? " on" : ""}" data-type="${k}" role="tab" aria-selected="${st.type === k}">
+              ${c ? `<span class="dot" style="background:${c}"></span>` : ""}${esc(n)} <span class="n">${cnt(k)}</span></button>`;
+    const tabs = [["all", "전체", null]].concat(TORD.map(k => [k, T[k].name, T[k].color]));
 
     $app.innerHTML = `
       ${heroHTML()}
       <div class="filters">
         <div class="wrap filters-in">
           <div class="tabs" role="tablist" aria-label="영상 유형">
-            ${tabs.map(([k, n, c]) => `<button class="tab${st.type === k ? " on" : ""}" data-type="${k}" role="tab" aria-selected="${st.type === k}">
-              ${c ? `<span class="dot" style="background:${c}"></span>` : ""}${esc(n)} <span class="n">${cnt(k)}</span></button>`).join("")}
+            ${tabs.map(tab).join("")}
+            ${cnt("teacher") ? `<span class="tab-sep" aria-hidden="true"></span>${tab(["teacher", "강사님", null])}` : ""}
           </div>
           <div class="f-right">
-            <label class="sel" title="시청 대상">
-              <select id="aud" aria-label="시청 대상">
-                <option value="all">전체 대상</option>
-                <option value="common">학생·강사 공용</option>
-                <option value="teacher">강사용</option>
-              </select>
-            </label>
             <input class="search" id="q" type="search" placeholder="제목·내용·자료 검색" value="${esc(st.q)}" aria-label="영상 검색">
             <div class="views" role="group" aria-label="보기 방식">
               <button type="button" data-view="gallery" class="${st.view === "gallery" ? "on" : ""}" aria-pressed="${st.view === "gallery"}" title="갤러리형">${ICON_GAL}<span>갤러리</span></button>
@@ -178,9 +174,6 @@
         </div>
       </section>`;
 
-    const sel = document.getElementById("aud");
-    sel.value = st.aud;
-    sel.addEventListener("change", () => { st.aud = sel.value; keep(renderMain); });
     $app.querySelectorAll(".tab").forEach(b => b.addEventListener("click", () => { st.type = b.dataset.type; keep(renderMain); }));
     $app.querySelectorAll("[data-view]").forEach(b => b.addEventListener("click", () => {
       st.view = b.dataset.view; save(VKEY, st.view); keep(renderMain);
@@ -200,8 +193,8 @@
   function drawOut() {
     const list = filtered();
     const w = new Set(watched());
-    document.getElementById("secTitle").textContent = st.type === "all" ? "전체 영상" : T[st.type].name;
-    document.getElementById("secSub").textContent = `${list.length}편` + (st.aud !== "all" ? ` · ${st.aud === "teacher" ? "강사용" : "학생·강사 공용"}` : "");
+    document.getElementById("secTitle").textContent = st.type === "all" ? "전체 영상" : st.type === "teacher" ? "강사님 전용 영상" : T[st.type].name;
+    document.getElementById("secSub").textContent = `${list.length}편`;
 
     const out = document.getElementById("out");
     if (!list.length) {
@@ -232,7 +225,7 @@
       const files = v.files || [];
       return `<li style="${keyVars(v.type)}">
         <a class="vl-main" href="#/v/${esc(v.id)}">
-          <span class="vl-no">${v.audience === "teacher" ? "강사" : esc(T[v.type].short || "")}</span>
+          <span class="vl-no">${v.audience === "teacher" ? "강사님" : esc(T[v.type].name)}</span>
           <span class="vl-body">
             <span class="vl-meta">${chip(v.type)}${v.audience === "teacher" ? '<span class="badge-t">강사용</span>' : ""}${w.has(v.id) ? '<span class="watched">시청 완료</span>' : ""}</span>
             <b class="vl-title">${esc(one(v.title))}</b>
@@ -263,7 +256,7 @@
     const i = V.findIndex(v => v.id === id);
     if (i < 0) { location.hash = "#/"; return; }
     const v = V[i];
-    const rel = V.filter(x => x.type === v.type && x.id !== v.id).slice(0, 3);
+    const rel = V.filter(x => x.type === v.type && x.id !== v.id && x.audience !== "teacher").slice(0, 3);
     const others = TORD.filter(k => k !== v.type);
     const yid = ytId(v.youtube);
     const isW = watched().includes(v.id);

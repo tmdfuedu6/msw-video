@@ -6,7 +6,7 @@
    ■ 영상 1편 = { } 한 덩어리
      id        : 주소에 쓰이는 고유값 (영문·숫자, 바꾸지 않기)
      no        : 정렬 순서 (화면에 번호로 보이지 않음 — 순서대로 보는 강좌가 아님)
-     type      : "tip"(수업 TIP) / "fix"(문제해결) / "game"(게임확장)
+     type      : "tip"(수업TIP) / "fix"(문제해결) / "game"(게임확장)
      audience  : "all"(학생·강사 공용) / "teacher"(강사용)
      title     : 제목 — 줄바꿈하고 싶은 곳에 \n
      youtube   : 유튜브 주소 그대로 붙여넣기 (youtu.be/…, watch?v=…, shorts/… 모두 가능)
@@ -30,7 +30,7 @@ window.LMS = {
 
   /* 유형 = 확장팩 묶음. ask: 메인 상단 카드에 보일 상황 문구, short: 리스트형 번호칸 표기 */
   types: {
-    tip:  { name: "수업 TIP", color: "#40B9EB", tint: "#E3F4FC", short: "TIP",  ask: "더 잘 만들고 싶어요",     desc: "수업 내용을 한 단계 더 깊게" },
+    tip:  { name: "수업TIP", color: "#40B9EB", tint: "#E3F4FC", short: "TIP",  ask: "더 잘 만들고 싶어요",     desc: "수업 내용을 한 단계 더 깊게" },
     fix:  { name: "문제해결", color: "#F7AAD3", tint: "#FDEBF4", short: "FIX",  ask: "실습하다 막혔어요",       desc: "자주 만나는 오류를 바로 해결" },
     game: { name: "게임확장", color: "#FFDB43", tint: "#FFF6D1", short: "PLUS", ask: "게임을 더 확장하고 싶어요", desc: "새로운 재미 요소 추가하기" }
   },
