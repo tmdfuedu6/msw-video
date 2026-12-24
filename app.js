@@ -81,13 +81,11 @@
 
   /* ---------- 메인 상단 ---------- */
   const INTRO = "더 잘 만들고 싶을 때,<br>실습하다 막혔을 때,<br>게임을 더 확장하고 싶을 때,";
-  const H1 = `<span class="hb">나에게 필요한 영상을 찾아보세요.${HB}</span>`;
+  const H1 = `<span class="hbox">나에게 필요한 영상을 찾아보세요!</span>`;
 
   function heroHTML() {
-    const nFiles = V.reduce((s, v) => s + (v.files || []).length, 0);
     const stats = `<div class="stats">
         <span>영상 <b>${V.length}</b>편</span>
-        <span>수업 자료 <b>${nFiles}</b>개</span>
       </div>`;
 
     if (HERO === "minimal") {
@@ -124,8 +122,8 @@
           <p class="packs-q">지금 어떤 상황인가요?</p>
           ${TORD.map(k => { const n = V.filter(v => v.type === k).length; return `
           <button type="button" class="pack hb" data-pack="${k}" style="${keyVars(k)}">
-            <span class="pk-tag">${esc(T[k].short || "")}</span>
-            <span class="pk-body"><b>${esc(T[k].ask || T[k].name)}</b><small>${esc(T[k].name)} · ${n}편 — ${esc(T[k].desc || "")}</small></span>
+            <span class="pk-tag">${esc(T[k].name)}</span>
+            <span class="pk-body"><b>${esc(T[k].ask || T[k].name)}</b><small>${n}편 · ${esc(T[k].desc || "")}</small></span>
             <span class="arr"></span>${HB}
           </button>`; }).join("")}
         </div>
