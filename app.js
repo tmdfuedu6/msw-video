@@ -88,7 +88,6 @@
         <div class="ttl">${esc(v.title)}</div>
         <div class="chips">${chips}</div>
         <img class="lg" src="${esc(LOGO)}" alt="">
-        <span class="play" aria-hidden="true"></span>
       </div>${HB}
     </div>`;
   }

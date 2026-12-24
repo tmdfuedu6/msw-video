@@ -107,9 +107,6 @@ ul.lf li::before{content:"";position:absolute;left:3px;top:.55em;width:7px;heigh
 .thumb .chips span.on{opacity:1}
 .thumb .lg{position:absolute;right:5.5cqw;bottom:5.5cqw;width:13cqw}
 .thumb .tch{position:absolute;right:5.5cqw;top:5.5cqw;font-size:3cqw;font-weight:800;color:#fff;background:var(--c-orange);padding:.6cqw 1.8cqw;border-radius:99px}
-.thumb .play{position:absolute;right:5.5cqw;top:50%;width:11cqw;height:11cqw;margin-top:-9cqw;border-radius:50%;background:var(--ink);display:flex;align-items:center;justify-content:center;opacity:0;transform:scale(.8);transition:.15s}
-.thumb .play::after{content:"";border-left:3.6cqw solid #fff;border-top:2.2cqw solid transparent;border-bottom:2.2cqw solid transparent;margin-left:1cqw}
-.card:hover .thumb .play{opacity:1;transform:scale(1)}
 
 .empty{text-align:center;padding:56px 0;color:var(--ink-2)}
 .empty img{width:200px;margin:0 auto 16px;opacity:.9}
