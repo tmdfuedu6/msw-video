@@ -237,7 +237,6 @@
       const files = v.files || [];
       return `<li style="${keyVars(v.type)}">
         <a class="vl-main" href="#/v/${esc(v.id)}">
-          <span class="vl-no">${v.audience === "teacher" ? "강사님" : esc(T[v.type].name)}</span>
           <span class="vl-body">
             <span class="vl-meta">${chip(v.type)}${v.audience === "teacher" ? '<span class="badge-t">강사용</span>' : ""}</span>
             <b class="vl-title">${esc(one(v.title))}</b>
