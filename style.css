@@ -177,15 +177,15 @@ ul.lf li::before{content:"";position:absolute;left:3px;top:.55em;width:7px;heigh
 .hp-txt .lead,.hm-in .lead{margin-top:20px;font-size:19px;font-weight:600;color:var(--ink);line-height:1.65;color:var(--ink-2);max-width:470px}
 .hp-txt .stats,.hm-in .stats{justify-content:flex-start;margin-top:26px}
 .hero .lead{margin:16px auto 0;max-width:560px;font-size:16.5px;line-height:1.6;font-weight:500}
-.packs{display:flex;flex-direction:column;gap:16px}
-.packs-q{font-size:21px;font-weight:800;color:var(--ink-2);display:flex;align-items:center;gap:8px}
+.packs{display:flex;flex-direction:column;gap:34px}
+.packs-q{margin-bottom:-18px;font-size:21px;font-weight:800;color:var(--ink-2);display:flex;align-items:center;gap:8px}
 .packs-q::before{content:"";width:8px;height:8px;background:var(--c-orange);transform:rotate(45deg)}
-.pack{display:grid;grid-template-columns:96px minmax(0,1fr) 24px;align-items:center;gap:18px;text-align:left;cursor:pointer;padding:0 20px 0 0;min-height:88px;background:#fff;transition:transform .15s,box-shadow .15s}
+.pack{display:grid;grid-template-columns:76px minmax(0,1fr) 24px;align-items:center;gap:18px;text-align:left;cursor:pointer;padding:0 20px 0 0;min-height:76px;background:#fff;transition:transform .15s,box-shadow .15s}
 .pack>i{opacity:0;transition:opacity .15s}
 .pack:hover,.pack:focus-visible{transform:translate(-3px,-3px);box-shadow:6px 6px 0 var(--ink)}
 .pack:hover>i,.pack:focus-visible>i{opacity:1}
-.pk-tag{align-self:stretch;display:flex;align-items:center;justify-content:center;background:var(--key);border-right:1.5px solid var(--ink);font-size:14px;font-weight:800;letter-spacing:-.02em;text-align:center;padding:0 6px}
-.pk-body{display:flex;flex-direction:column;gap:5px;padding:16px 0}
+.pk-tag{align-self:stretch;display:flex;align-items:center;justify-content:center;background:var(--key);border-right:1.5px solid var(--ink);font-size:14px;font-weight:800;letter-spacing:-.02em;text-align:center;padding:0 4px}
+.pk-body{display:flex;flex-direction:column;gap:3px;padding:10px 0}
 .pk-body b{font-size:20px;font-weight:800;letter-spacing:-.025em}
 .pk-body small{font-size:13.5px;color:var(--ink-2);font-weight:500}
 .pack .arr{justify-self:end}
@@ -250,7 +250,8 @@ ul.lf li::before{content:"";position:absolute;left:3px;top:.55em;width:7px;heigh
 @media (max-width:720px){
   .rel .cards{grid-template-columns:1fr}
   .pk-body b{font-size:17.5px}
-  .pack{grid-template-columns:80px minmax(0,1fr) 20px;gap:14px;min-height:78px}
+  .pack{grid-template-columns:66px minmax(0,1fr) 20px;gap:14px;min-height:66px}
+  .pk-tag{font-size:13px;padding:0 4px}
   .hero-min .peek{display:none}
   .views button span{display:none}
   .vl-main{grid-template-columns:minmax(0,1fr)}
