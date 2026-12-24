@@ -1,7 +1,7 @@
 /* =========================================================
    MSW 크리에이터 스쿨 교육영상 — 화면 로직 (보통은 수정 불필요)
    라우트: #/  메인(갤러리형·리스트형) · #/v/{id}  영상
-   시청 기록·보기 방식은 이 브라우저(localStorage)에만 남고 서버로 보내지 않음
+   보기 방식(갤러리/리스트)만 이 브라우저(localStorage)에 남고 서버로 보내지 않음
    ========================================================= */
 (function () {
   "use strict";
@@ -10,11 +10,17 @@
   const S = D.site;
   const LOGO = S.logo || "assets/logo-msw.png";
   const $app = document.getElementById("app");
-  /* 정렬: 유형 순서(data.js types 순) → no. 순서대로 보는 강좌가 아니므로 번호는 화면에 표시하지 않음 */
+  /* 공개(public)가 false인 영상은 어디에도 표시하지 않음.
+     정렬: 유형 순서(data.js types 순) → 등록된 순서(no가 있으면 no). 번호는 화면에 표시하지 않음 */
   const TORD = Object.keys(T);
-  const V = D.videos.slice().sort((a, b) => (TORD.indexOf(a.type) - TORD.indexOf(b.type)) || (a.no - b.no));
+  function prep(list) {
+    return list.map((v, i) => Object.assign({ _i: i }, v))
+      .filter(v => v.public !== false && T[v.type] && v.id && v.title)
+      .sort((a, b) => (TORD.indexOf(a.type) - TORD.indexOf(b.type)) || ((a.no ?? a._i) - (b.no ?? b._i)));
+  }
+  let V = S.sheet ? [] : prep(D.videos);
   const AUD = { all: "학생·강사 공용", teacher: "강사용" };
-  const WKEY = "mcs-lms-watched", VKEY = "mcs-lms-view";
+  const VKEY = "mcs-lms-view";
 
   /* 메인 상단 형태: data.js 값, 주소에 ?hero=minimal 등을 붙이면 미리보기용으로 덮어씀 */
   const HERO = new URLSearchParams(location.search).get("hero") || S.hero || "packs";
@@ -38,23 +44,31 @@
     const m = url.match(/(?:youtu\.be\/|[?&]v=|\/embed\/|\/shorts\/|\/live\/)([\w-]{11})/);
     return m ? m[1] : "";
   }
-  function watched() { try { return JSON.parse(load(WKEY)) || []; } catch (e) { return []; } }
-  function setWatched(id, on) {
-    const w = new Set(watched());
-    on ? w.add(id) : w.delete(id);
-    save(WKEY, JSON.stringify([...w]));
+  /* 자료 링크: 구글 드라이브 공유 링크는 '바로 다운로드' 주소로 바꿈
+     - 일반 파일 → uc?export=download  - 구글 문서·슬라이드 → PDF  - 구글 시트 → 엑셀(xlsx) */
+  function linkOf(f) {
+    const p = String(f.path || "").trim();
+    let m;
+    if ((m = p.match(/docs\.google\.com\/(document|presentation|spreadsheets)\/d\/([\w-]+)/))) {
+      const fmt = m[1] === "spreadsheets" ? "xlsx" : "pdf";
+      return { href: `https://docs.google.com/${m[1]}/d/${m[2]}/export?format=${fmt}`, ext: fmt.toUpperCase(), direct: true };
+    }
+    if ((m = p.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:[^#]*&)?id=)([\w-]+)/))) {
+      const e = String(f.name || "").match(/\.([a-z0-9]{1,5})$/i);
+      return { href: `https://drive.google.com/uc?export=download&id=${m[1]}`, ext: e ? e[1].toUpperCase() : "FILE", direct: true };
+    }
+    if (/^https?:\/\//i.test(p)) return { href: p, ext: "LINK", external: true };
+    const e = p.match(/\.([a-z0-9]{1,5})$/i);
+    return { href: p, ext: e ? e[1].toUpperCase() : "FILE", local: true };
   }
-  const isExternal = p => /^https?:\/\//i.test(p);
-  function extOf(f) {
-    if (isExternal(f.path)) return /drive\.google|docs\.google/.test(f.path) ? "DRIVE" : "LINK";
-    const m = f.path.match(/\.([a-z0-9]{1,5})$/i);
-    return m ? m[1].toUpperCase() : "FILE";
-  }
+  const isExternal = p => linkOf({ path: p }).external === true;
+  const extOf = f => linkOf(f).ext;
   function dlName(f) {
-    const m = f.path.match(/\.[a-z0-9]{1,5}$/i);
+    const m = String(f.path).match(/\.[a-z0-9]{1,5}$/i);
     return f.name.replace(/[\\/:*?"<>|]/g, "") + (m ? m[0] : "");
   }
-  const dlAttr = f => isExternal(f.path) ? 'target="_blank" rel="noopener"' : `download="${esc(dlName(f))}"`;
+  const dlAttr = f => { const l = linkOf(f); return l.external ? 'target="_blank" rel="noopener"' : l.local ? `download="${esc(dlName(f))}"` : ""; };
+  const hrefOf = f => esc(linkOf(f).href);
   function chip(type) {
     const t = T[type];
     return `<span class="chip" style="background:${t.color}">${esc(t.name)}</span>`;
@@ -192,7 +206,6 @@
 
   function drawOut() {
     const list = filtered();
-    const w = new Set(watched());
     document.getElementById("secTitle").textContent = st.type === "all" ? "전체 영상" : st.type === "teacher" ? "강사님 전용 영상" : T[st.type].name;
     document.getElementById("secSub").textContent = `${list.length}편`;
 
@@ -201,18 +214,17 @@
       out.innerHTML = `<div class="empty"><img src="assets/chars-group.png" alt=""><b>찾는 영상이 없어요</b>다른 검색어나 유형을 선택해 보세요.</div>`;
       return;
     }
-    out.innerHTML = st.view === "list" ? listHTML(list, w) : galleryHTML(list, w);
+    out.innerHTML = st.view === "list" ? listHTML(list) : galleryHTML(list);
   }
 
-  function galleryHTML(list, w) {
+  function galleryHTML(list) {
     return `<div class="cards">${list.map(v => `
       <a class="card" href="#/v/${esc(v.id)}" style="${keyVars(v.type)}">
         ${thumb(v)}
         <div class="card-meta">
           ${chip(v.type)}
           ${v.audience === "teacher" ? '<span class="badge-t">강사용</span>' : ""}
-          ${w.has(v.id) ? '<span class="watched">시청 완료</span>' : ""}
-          <span class="dur">${(v.files || []).length ? `자료 ${v.files.length} · ` : ""}${v.youtube ? esc(v.duration || "") : "영상 준비중"}</span>
+          <span class="dur">${(v.files || []).length ? `자료 ${v.files.length}` : ""}</span>
         </div>
         <h3>${esc(one(v.title))}</h3>
         <p>${esc(v.summary)}</p>
@@ -220,21 +232,20 @@
   }
 
   /* 리스트형: 영상 + 자료를 한 줄에 (자료실 역할 겸함) */
-  function listHTML(list, w) {
+  function listHTML(list) {
     return `<ol class="vlist">${list.map(v => {
       const files = v.files || [];
       return `<li style="${keyVars(v.type)}">
         <a class="vl-main" href="#/v/${esc(v.id)}">
           <span class="vl-no">${v.audience === "teacher" ? "강사님" : esc(T[v.type].name)}</span>
           <span class="vl-body">
-            <span class="vl-meta">${chip(v.type)}${v.audience === "teacher" ? '<span class="badge-t">강사용</span>' : ""}${w.has(v.id) ? '<span class="watched">시청 완료</span>' : ""}</span>
+            <span class="vl-meta">${chip(v.type)}${v.audience === "teacher" ? '<span class="badge-t">강사용</span>' : ""}</span>
             <b class="vl-title">${esc(one(v.title))}</b>
             <span class="vl-sum">${esc(v.summary)}</span>
           </span>
-          <span class="vl-dur">${v.youtube ? esc(v.duration || "재생") : "영상 준비중"}</span>
         </a>
         <div class="vl-files">
-          ${files.length ? files.map(f => `<a class="fchip" href="${esc(f.path)}" ${dlAttr(f)} title="${esc(f.name)}">
+          ${files.length ? files.map(f => `<a class="fchip" href="${hrefOf(f)}" ${dlAttr(f)} title="${esc(f.name)}">
               <span class="ext">${esc(extOf(f))}</span><span class="fn">${esc(f.name)}</span>${isExternal(f.path) ? EXT_ICON : DL_ICON}</a>`).join("")
             : '<span class="nofile">자료 없음</span>'}
         </div>
@@ -248,7 +259,7 @@
     return `<li>
       <span class="ext">${esc(extOf(f))}</span>
       <span class="nm"><b>${esc(f.name)}</b><small>${ext ? "새 창에서 열림" : esc(f.size || "")}</small></span>
-      <a class="dl" href="${esc(f.path)}" ${dlAttr(f)} aria-label="${esc(f.name)} ${ext ? "열기" : "내려받기"}">${ext ? EXT_ICON : DL_ICON}</a>
+      <a class="dl" href="${hrefOf(f)}" ${dlAttr(f)} aria-label="${esc(f.name)} ${ext ? "열기" : "내려받기"}">${ext ? EXT_ICON : DL_ICON}</a>
     </li>`;
   }
 
@@ -259,7 +270,6 @@
     const rel = V.filter(x => x.type === v.type && x.id !== v.id && x.audience !== "teacher").slice(0, 3);
     const others = TORD.filter(k => k !== v.type);
     const yid = ytId(v.youtube);
-    const isW = watched().includes(v.id);
     const files = v.files || [];
     document.title = one(v.title) + " · " + S.title;
 
@@ -270,7 +280,7 @@
           <div class="d-hd">
             ${chip(v.type)}
             ${v.audience === "teacher" ? '<span class="badge-t">강사용</span>' : ""}
-            <span class="chip" style="background:var(--line-2)">${AUD[v.audience]}</span>
+            <span class="chip" style="background:var(--line-2)">${AUD[v.audience] || AUD.all}</span>
           </div>
           <h1 class="d-title">${esc(one(v.title))}</h1>
 
@@ -279,21 +289,19 @@
               <div class="player"><div class="in">
                 ${yid
                   ? `<iframe src="https://www.youtube-nocookie.com/embed/${yid}?rel=0&modestbranding=1" title="${esc(one(v.title))}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`
-                  : `<div class="ready grid-bg"><img src="assets/chars-group.png" alt=""><b>영상 준비중이에요</b><span>곧 업로드될 예정입니다.</span></div>`}
+                  : `<div class="ready grid-bg"><img src="assets/chars-group.png" alt=""></div>`}
               </div></div>
-              <div class="d-bar">
-                <button class="btn${isW ? " done" : ""}" id="wbtn" type="button">${isW ? "시청 완료" : "시청 완료로 표시"}</button>
-                ${yid ? `<a class="btn" href="https://www.youtube.com/watch?v=${yid}" target="_blank" rel="noopener">YouTube에서 보기</a>` : ""}
-                <span class="dur">${yid && v.duration ? "재생 시간 " + esc(v.duration) : ""}</span>
-              </div>
-              <div class="d-sum"><strong>이 영상에서는</strong>${esc(v.summary)}</div>
+              ${yid ? `<div class="d-bar">
+                <a class="btn" href="https://www.youtube.com/watch?v=${yid}" target="_blank" rel="noopener">YouTube에서 보기</a>
+              </div>` : ""}
+              ${v.summary ? `<div class="d-sum"><strong>이 영상에서는</strong>${esc(v.summary)}</div>` : ""}
             </div>
 
             <aside class="side">
-              <div class="toc">
+              ${(v.toc || []).length ? `<div class="toc">
                 <span class="pill">이 영상에서 다루는 내용</span>
-                <ol>${(v.toc || []).map((t, n) => `<li><span class="nb">${n + 1}</span><span>${esc(t)}</span></li>`).join("")}</ol>
-              </div>
+                <ol>${v.toc.map((t, n) => `<li><span class="nb">${n + 1}</span><span>${esc(t)}</span></li>`).join("")}</ol>
+              </div>` : ""}
               <div class="box">
                 <div class="box-hd">수업 자료 <em>${files.length}개</em></div>
                 ${files.length ? `<ul class="files">${files.map(fileRow).join("")}</ul>` : `<p class="nofile">이 영상에는 내려받을 자료가 없어요.</p>`}
@@ -313,13 +321,6 @@
       </article>`;
 
     $app.querySelectorAll("[data-goto]").forEach(a => a.addEventListener("click", () => { st.type = a.dataset.goto; }));
-    const b = document.getElementById("wbtn");
-    b.addEventListener("click", () => {
-      const on = !watched().includes(v.id);
-      setWatched(v.id, on);
-      b.classList.toggle("done", on);
-      b.textContent = on ? "시청 완료" : "시청 완료로 표시";
-    });
   }
 
   /* ---------- 라우터 ---------- */
@@ -335,5 +336,69 @@
     window.scrollTo(0, 0);
   }
   window.addEventListener("hashchange", route);
-  route();
+
+  /* ---------- 구글 시트 연결 (data.js site.sheet = 웹에 게시한 CSV 주소) ---------- */
+  function parseCSV(text) {
+    const rows = []; let row = [], cell = "", q = false;
+    text = text.replace(/^\uFEFF/, "");
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (q) {
+        if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; }
+        else cell += c;
+      } else if (c === '"') q = true;
+      else if (c === ",") { row.push(cell); cell = ""; }
+      else if (c === "\n" || c === "\r") {
+        if (c === "\r" && text[i + 1] === "\n") i++;
+        row.push(cell); rows.push(row); row = []; cell = "";
+      } else cell += c;
+    }
+    if (cell || row.length) { row.push(cell); rows.push(row); }
+    return rows;
+  }
+  const norm = s => String(s || "").replace(/\s+/g, "").toLowerCase();
+  function fromSheet(text) {
+    const rows = parseCSV(text).filter(r => r.some(c => c.trim()));
+    if (!rows.length) return [];
+    const head = rows[0].map(norm);
+    const col = name => head.indexOf(norm(name));
+    const get = (r, name) => { const i = col(name); return i < 0 ? "" : String(r[i] || "").trim(); };
+    const typeKey = {}; TORD.forEach(k => { typeKey[norm(T[k].name)] = k; typeKey[k] = k; typeKey[norm(T[k].short)] = k; });
+    const seen = new Set();
+    return rows.slice(1).map(r => {
+      const id = get(r, "영상코드");
+      const files = [];
+      for (let n = 1; n <= 20; n++) {
+        const nm = get(r, `자료${n} 이름`), path = get(r, `자료${n} 링크`);
+        if (path) files.push({ name: nm || `자료 ${n}`, path });
+      }
+      const no = parseFloat(get(r, "순서"));
+      return {
+        public: /^(o|○|◯|y|yes|true|공개)$/i.test(get(r, "공개")),
+        id, no: isNaN(no) ? undefined : no,
+        type: typeKey[norm(get(r, "유형"))],
+        audience: /강사/.test(get(r, "대상")) ? "teacher" : "all",
+        title: get(r, "제목").replace(/\r/g, ""),
+        youtube: get(r, "유튜브 링크"),
+        summary: get(r, "소개"),
+        toc: get(r, "목차").split(/\r?\n/).map(t => t.trim()).filter(Boolean),
+        files
+      };
+    }).filter(v => {
+      if (!/^[\w-]+$/.test(v.id) || seen.has(v.id)) return false;   // 코드 없음·중복·특수문자는 제외
+      seen.add(v.id); return true;
+    });
+  }
+
+  if (S.sheet) {
+    $app.innerHTML = '<p class="loading">영상 목록을 불러오는 중…</p>';
+    fetch(S.sheet, { cache: "no-store" })
+      .then(r => { if (!r.ok) throw new Error(r.status); return r.text(); })
+      .then(t => { V = prep(fromSheet(t)); route(); })
+      .catch(() => {
+        $app.innerHTML = '<p class="loading">영상 목록을 불러오지 못했어요. 잠시 후 새로고침해 주세요.</p>';
+      });
+  } else {
+    route();
+  }
 })();

@@ -5,13 +5,13 @@
 
    ■ 영상 1편 = { } 한 덩어리
      id        : 주소에 쓰이는 고유값 (영문·숫자, 바꾸지 않기)
-     no        : 정렬 순서 (화면에 번호로 보이지 않음 — 순서대로 보는 강좌가 아님)
+     public    : false로 두면 사이트 어디에도 안 보임 (생략하면 공개)
+     no        : 정렬 순서 (선택 — 없으면 적힌 순서대로. 화면에 번호로 보이지 않음)
      type      : "tip"(수업TIP) / "fix"(문제해결) / "game"(게임확장)
      audience  : "all"(학생·강사 공용) / "teacher"(강사용)
      title     : 제목 — 줄바꿈하고 싶은 곳에 \n
      youtube   : 유튜브 주소 그대로 붙여넣기 (youtu.be/…, watch?v=…, shorts/… 모두 가능)
-                 비워두면 "영상 준비중"으로 표시
-     duration  : 재생 시간 (예: "08:42") — 모르면 ""
+                 영상이 아직 없으면 public: false로 숨겨 두기
      summary   : 한두 문장 소개
      toc       : "오늘 수업 내용" 목차 (2~4개 권장)
      files     : 내려받기 자료. 파일은 files/ 폴더에 넣고 경로를 적습니다.
@@ -25,7 +25,8 @@ window.LMS = {
   site: {
     title: "MSW 크리에이터 스쿨 교육영상",
     logo: "assets/logo-mcs.png",       // 로고를 바꾸려면 assets/에 파일을 넣고 경로 수정
-    hero: "packs"                      // 메인 상단: "packs"(상황별 고르기) / "minimal"(텍스트형) / "banner"(일러스트형)
+    hero: "packs",                     // 메인 상단: "packs"(상황별 고르기) / "minimal"(텍스트형) / "banner"(일러스트형)
+    sheet: "https://docs.google.com/spreadsheets/d/e/2PACX-1vQoxmjBYgVHL-3-wWm52UTSkNIxBaSGgsDPP6G_zYG_BcnTZiDw6f7CEJ4zHmMFd9mfKhONCH6xaRTY/pub?gid=0&single=true&output=csv"  // 구글 시트 "웹에 게시" CSV 주소. 넣으면 아래 videos 대신 시트 내용을 씀
   },
 
   /* 유형 = 확장팩 묶음. ask: 메인 상단 카드에 보일 상황 문구, short: 리스트형 번호칸 표기 */
