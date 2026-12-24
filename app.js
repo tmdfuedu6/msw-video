@@ -70,10 +70,10 @@
     ZIP: "압축 파일", "7Z": "압축 파일", RAR: "압축 파일",
     PNG: "이미지", JPG: "이미지", JPEG: "이미지", GIF: "이미지", WEBP: "이미지", SVG: "이미지",
     MP4: "동영상", MOV: "동영상", MP3: "오디오", WAV: "오디오", TXT: "텍스트 파일",
-    MODPACKAGE: "MSW 패키지 파일"
+    MODPACKAGE: "modpackage"
   };
   /* 유형 박스에 다 안 들어가는 긴 확장자는 짧은 표기로 */
-  const BADGE = { MODPACKAGE: "MSW" };
+  const BADGE = { MODPACKAGE: "MOD" };
   function badgeOf(f) { const e = extOf(f); return e === "FILE" ? "자료" : BADGE[e] || (e.length > 4 ? e.slice(0, 4) : e); }
   function descOf(f) {
     const l = linkOf(f);
@@ -274,11 +274,12 @@
   /* ---------- 상세 ---------- */
   function fileRow(f) {
     const ext = isExternal(f.path);
-    return `<li>
+    /* 한 줄 전체(유형·이름·설명·버튼)가 링크 — 어디를 눌러도 내려받기 */
+    return `<li><a class="frow" href="${hrefOf(f)}" ${dlAttr(f)} aria-label="${esc(nameOf(f))} ${ext ? "열기" : "내려받기"}">
       <span class="ext">${esc(badgeOf(f))}</span>
       <span class="nm"><b>${esc(nameOf(f))}</b><small>${esc(descOf(f))}</small></span>
-      <a class="dl" href="${hrefOf(f)}" ${dlAttr(f)} aria-label="${esc(nameOf(f))} ${ext ? "열기" : "내려받기"}">${ext ? EXT_ICON : DL_ICON}</a>
-    </li>`;
+      <span class="dl" aria-hidden="true">${ext ? EXT_ICON : DL_ICON}</span>
+    </a></li>`;
   }
 
   function renderVideo(id) {
@@ -316,13 +317,13 @@
             </div>
 
             <aside class="side">
-              ${(v.toc || []).length ? `<div class="toc">
+              ${(v.toc || []).length ? `<div class="toc hb">
                 <span class="pill">이 영상에서 다루는 내용</span>
-                <ol>${v.toc.map((t, n) => `<li><span class="nb">${n + 1}</span><span>${esc(t)}</span></li>`).join("")}</ol>
+                <ol>${v.toc.map((t, n) => `<li><span class="nb">${n + 1}</span><span>${esc(t)}</span></li>`).join("")}</ol>${HB}
               </div>` : ""}
-              <div class="box">
+              <div class="box hb">
                 <div class="box-hd">수업 자료 <em>${files.length}개</em></div>
-                ${files.length ? `<ul class="files">${files.map(fileRow).join("")}</ul>` : `<p class="nofile">이 영상에는 내려받을 자료가 없어요.</p>`}
+                ${files.length ? `<ul class="files">${files.map(fileRow).join("")}</ul>` : `<p class="nofile">이 영상에는 내려받을 자료가 없어요.</p>`}${HB}
               </div>
             </aside>
           </div>
