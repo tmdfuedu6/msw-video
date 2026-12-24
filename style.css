@@ -105,7 +105,7 @@ ul.lf li::before{content:"";position:absolute;left:3px;top:.55em;width:7px;heigh
 .thumb .chips{position:absolute;left:8.5cqw;bottom:6.5cqw;display:flex;gap:1.4cqw}
 .thumb .chips span{font-size:2.8cqw;font-weight:700;padding:.6cqw 1.9cqw;border-radius:99px;opacity:.35}
 .thumb .chips span.on{opacity:1}
-.thumb .lg{position:absolute;right:5.5cqw;bottom:5.5cqw;width:13cqw}
+.thumb .lg{position:absolute;right:5cqw;bottom:4.5cqw;width:17cqw}
 .thumb .tch{position:absolute;right:5.5cqw;top:5.5cqw;font-size:3cqw;font-weight:800;color:#fff;background:var(--c-orange);padding:.6cqw 1.8cqw;border-radius:99px}
 
 .empty{text-align:center;padding:56px 0;color:var(--ink-2)}

@@ -87,7 +87,7 @@
         ${v.audience === "teacher" ? '<span class="ep">강사용</span><span class="tch">FOR TEACHER</span>' : ""}
         <div class="ttl">${esc(v.title)}</div>
         <div class="chips">${chips}</div>
-        <img class="lg" src="${esc(LOGO)}" alt="">
+        <img class="lg" src="assets/logo-msw.png" alt="">
       </div>${HB}
     </div>`;
   }
