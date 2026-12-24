@@ -117,16 +117,11 @@
   const H1 = `<span class="hbox">나에게 필요한 영상을 찾아보세요!</span>`;
 
   function heroHTML() {
-    const stats = `<div class="stats">
-        <span>영상 <b>${V.filter(v => v.audience !== "teacher").length}</b>편</span>
-      </div>`;
-
     if (HERO === "minimal") {
       return `<section class="hero-min grid-bg">
         <div class="wrap hm-in">
           <p class="intro">${INTRO}</p>
           <h1>${H1}</h1>
-          ${stats}
         </div>
         <img class="peek" src="assets/chars-peek.png" alt="">
       </section>`;
@@ -137,7 +132,6 @@
         <div class="hero-in">
           <p class="intro">${INTRO}</p>
           <h1>${H1}</h1>
-          ${stats}
           <img class="hero-art" src="assets/banner-yellow.png" alt="">
         </div>
       </section>`;
@@ -149,7 +143,6 @@
         <div class="hp-txt">
           <p class="intro">${INTRO}</p>
           <h1>${H1}</h1>
-          ${stats}
         </div>
         <div class="packs">
           <p class="packs-q">지금 어떤 상황인가요?</p>

@@ -44,7 +44,6 @@ ul.lf li::before{content:"";position:absolute;left:3px;top:.55em;width:7px;heigh
 .top-in{display:flex;align-items:center;height:64px;gap:24px}
 .brand{display:flex;align-items:center;gap:12px}
 .brand img{height:34px;width:auto}
-.top-logo{margin-left:auto;height:36px;width:auto}
 .brand span{font-size:17px;font-weight:800;letter-spacing:-.02em;padding-left:12px;border-left:1.5px solid var(--line)}
 /* ---------- 히어로 (#3 목차 화면) ---------- */
 .hero{position:relative;background-color:var(--c-blue);background-image:linear-gradient(rgba(255,255,255,.18) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.18) 1px,transparent 1px);background-size:48px 48px;overflow:hidden;border-bottom:1.5px solid var(--ink)}
@@ -52,9 +51,6 @@ ul.lf li::before{content:"";position:absolute;left:3px;top:.55em;width:7px;heigh
 .hero h1{margin:0 auto;font-size:clamp(30px,4.6vw,48px);font-weight:800;letter-spacing:-.035em;line-height:1.22;color:var(--ink)}
 .hero h1 .hb{display:inline-block;padding:4px 18px;margin-top:6px}
 .hero p.lead{margin:18px auto 0;max-width:560px;font-size:17px;line-height:1.6;color:var(--ink);font-weight:500}
-.stats{display:flex;justify-content:center;gap:10px;margin-top:24px;flex-wrap:wrap}
-.stats span{display:inline-flex;align-items:center;gap:8px;background:#fff;border:1.5px solid var(--ink);padding:7px 14px;font-size:14px;font-weight:700}
-.stats b{font-size:17px;font-weight:800}
 .hero-art{display:block;width:min(820px,96%);margin:28px auto 0;height:auto}
 
 /* ---------- 필터 ---------- */
@@ -171,20 +167,21 @@ ul.lf li::before{content:"";position:absolute;left:3px;top:.55em;width:7px;heigh
 .hbox{display:inline-block;background:var(--ink);color:#fff;padding:8px 20px;line-height:1.3}
 .hp-txt h1 .hb,.hm-in h1 .hb,.hero h1 .hb{display:inline-block;padding:6px 18px;margin-top:0}
 .hero-pk{border-bottom:1.5px solid var(--ink)}
-.hp-in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,520px);gap:56px;align-items:center;padding-top:56px;padding-bottom:60px}
+/* 왼쪽 글은 오른쪽 전체(질문 + 카드 3개)의 세로 가운데 */
+.hp-in{display:grid;grid-template-columns:max-content minmax(0,520px);justify-content:center;grid-template-rows:auto repeat(3,1fr);column-gap:72px;row-gap:16px;padding-top:84px;padding-bottom:84px}
+.hp-txt{grid-column:1;grid-row:1 / 5;align-self:center}
 .hp-txt h1,.hm-in h1{font-size:clamp(28px,3.3vw,42px);font-weight:800;letter-spacing:-.035em;line-height:1.24}
 .hp-txt h1 .hb,.hm-in h1 .hb{display:inline-block;padding:2px 14px;margin-top:6px}
 .hp-txt .lead,.hm-in .lead{margin-top:20px;font-size:19px;font-weight:600;color:var(--ink);line-height:1.65;color:var(--ink-2);max-width:470px}
-.hp-txt .stats,.hm-in .stats{justify-content:flex-start;margin-top:26px}
 .hero .lead{margin:16px auto 0;max-width:560px;font-size:16.5px;line-height:1.6;font-weight:500}
-.packs{display:flex;flex-direction:column;gap:34px}
-.packs-q{margin-bottom:-18px;font-size:21px;font-weight:800;color:var(--ink-2);display:flex;align-items:center;gap:8px}
+.packs{display:contents}
+.packs-q{grid-column:2;grid-row:1;font-size:21px;font-weight:800;color:var(--ink-2);display:flex;align-items:center;gap:8px}
 .packs-q::before{content:"";width:8px;height:8px;background:var(--c-orange);transform:rotate(45deg)}
-.pack{display:grid;grid-template-columns:76px minmax(0,1fr) 24px;align-items:center;gap:18px;text-align:left;cursor:pointer;padding:0 20px 0 0;min-height:76px;background:#fff;transition:transform .15s,box-shadow .15s}
+.pack{grid-column:2;display:grid;grid-template-columns:auto minmax(0,1fr) 24px;align-items:center;gap:18px;text-align:left;cursor:pointer;padding:0 20px 0 0;min-height:76px;background:#fff;transition:transform .15s,box-shadow .15s}
 .pack>i{opacity:0;transition:opacity .15s}
 .pack:hover,.pack:focus-visible{transform:translate(-3px,-3px);box-shadow:6px 6px 0 var(--ink)}
 .pack:hover>i,.pack:focus-visible>i{opacity:1}
-.pk-tag{align-self:stretch;display:flex;align-items:center;justify-content:center;background:var(--key);border-right:1.5px solid var(--ink);font-size:14px;font-weight:800;letter-spacing:-.02em;text-align:center;padding:0 4px}
+.pk-tag{align-self:stretch;aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;background:var(--key);border-right:1.5px solid var(--ink);font-size:14px;font-weight:800;letter-spacing:-.02em;text-align:center;padding:0 4px}
 .pk-body{display:flex;flex-direction:column;gap:3px;padding:10px 0}
 .pk-body b{font-size:20px;font-weight:800;letter-spacing:-.025em}
 .pk-body small{font-size:13.5px;color:var(--ink-2);font-weight:500}
@@ -241,7 +238,10 @@ ul.lf li::before{content:"";position:absolute;left:3px;top:.55em;width:7px;heigh
 
 /* ---------- 반응형 ---------- */
 @media (max-width:960px){
-  .hp-in{grid-template-columns:1fr;gap:32px;padding-top:40px;padding-bottom:44px}
+  .hp-in{grid-template-columns:minmax(0,1fr);justify-content:stretch;grid-template-rows:none;row-gap:14px;padding-top:60px;padding-bottom:60px}
+  .hp-txt{grid-column:1;grid-row:auto;margin-bottom:26px}
+  .packs-q{grid-column:1;grid-row:auto}
+  .pack{grid-column:1;min-height:76px}
   .rel .cards{grid-template-columns:1fr 1fr}
   .vlist>li{grid-template-columns:1fr;gap:12px}
   .d-grid{grid-template-columns:1fr}
@@ -250,7 +250,7 @@ ul.lf li::before{content:"";position:absolute;left:3px;top:.55em;width:7px;heigh
 @media (max-width:720px){
   .rel .cards{grid-template-columns:1fr}
   .pk-body b{font-size:17.5px}
-  .pack{grid-template-columns:66px minmax(0,1fr) 20px;gap:14px;min-height:66px}
+  .pack{grid-template-columns:auto minmax(0,1fr) 20px;gap:14px;min-height:66px}
   .pk-tag{font-size:13px;padding:0 4px}
   .hero-min .peek{display:none}
   .views button span{display:none}
@@ -261,7 +261,6 @@ ul.lf li::before{content:"";position:absolute;left:3px;top:.55em;width:7px;heigh
   .wrap{padding-left:16px;padding-right:16px}
   .top-in{height:56px;gap:12px}
   .brand img{height:28px}
-  .top-logo{height:28px}
   .packs-q{font-size:18px}
   .brand span{font-size:15px;padding-left:10px}
   .filters{top:56px;position:static}
