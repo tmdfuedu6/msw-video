@@ -317,9 +317,6 @@
                   ? `<iframe src="https://www.youtube-nocookie.com/embed/${yid}?rel=0&modestbranding=1" title="${esc(one(v.title))}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`
                   : `<div class="ready grid-bg"><b class="soon">업로드 예정</b><img src="assets/chars-group.png" alt=""></div>`}
               </div></div>
-              ${yid ? `<div class="d-bar">
-                <a class="btn" href="https://www.youtube.com/watch?v=${yid}" target="_blank" rel="noopener">YouTube에서 보기</a>
-              </div>` : ""}
               ${v.summary ? `<div class="d-sum"><strong>이 영상에서는</strong>${sumHTML(v.summary)}</div>` : ""}
             </div>
 
