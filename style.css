@@ -118,9 +118,9 @@ ul.lf li::before{content:"";position:absolute;left:3px;top:.55em;width:7px;heigh
 .d-grid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:32px;align-items:start}
 
 /* 플레이어 = 시안 #5 녹화 화면 (키컬러 프레임) */
-.player{background:var(--key);padding:14px;border:1.5px solid var(--ink)}
+.player{background:var(--key);padding:14px}
 .player .in{position:relative;aspect-ratio:16/9;background:var(--key);border-radius:10px;overflow:hidden;isolation:isolate}
-.player iframe{position:absolute;top:-2px;left:-2px;width:calc(100% + 4px);height:calc(100% + 4px);border:0;display:block;transform:scale(1.012);transform-origin:center}
+.player iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
 .ready{position:absolute;inset:0;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;padding:20px}
 .ready img{width:min(200px,40%)}
 .ready b{font-size:20px;font-weight:800}
@@ -131,7 +131,7 @@ ul.lf li::before{content:"";position:absolute;left:3px;top:.55em;width:7px;heigh
 .btn:hover{transform:translate(-1px,-1px);box-shadow:3px 3px 0 var(--ink)}
 .btn.dark{background:var(--ink);color:#fff}
 .btn.sm{padding:6px 12px;font-size:13px}
-.d-sum{margin-top:22px;padding:20px 22px;background:var(--bg);border-top:3px solid var(--ink);font-size:15.5px;line-height:1.7;color:var(--ink-2)}
+.d-sum{margin-top:22px;padding:20px 22px;background:var(--bg);font-size:15.5px;line-height:1.7;color:var(--ink-2)}
 .d-sum strong{display:block;color:var(--ink);font-size:15px;margin-bottom:10px}
 .d-sum p{margin:2px 0}
 .d-sum .s-h{display:flex;align-items:center;gap:9px;margin-top:14px;color:var(--ink);font-size:15px}
